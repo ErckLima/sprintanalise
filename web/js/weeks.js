@@ -1,6 +1,6 @@
 import { supabase } from "./supabaseClient.js";
 import { escapeHtml } from "./format.js";
-import { groupIssuesForPerson, renderIssueSectionsHtml } from "./issueSections.js";
+import { buildSubtaskChangesByParent, groupIssuesForPerson, renderIssueSectionsHtml } from "./issueSections.js";
 
 async function load() {
   const container = document.getElementById("weeks-list");
@@ -55,7 +55,7 @@ function renderWeekAccordion(week, peopleById) {
 }
 
 async function loadWeekDetail(week, peopleById, body) {
-  const [{ data: currentStates }, { data: baselineRows }, { data: events }] = await Promise.all([
+  const [{ data: currentStates }, { data: baselineRows }, { data: events }, { data: subtaskRows }] = await Promise.all([
     supabase.from("issue_current_state").select("*").eq("week_id", week.id),
     supabase.from("week_baseline_issues").select("*").eq("week_id", week.id),
     supabase
@@ -64,7 +64,9 @@ async function loadWeekDetail(week, peopleById, body) {
       .eq("week_id", week.id)
       .neq("source", "week_start")
       .order("detected_at", { ascending: true }),
+    supabase.from("week_subtasks").select("*").eq("week_id", week.id),
   ]);
+  const subtaskChangesByParent = buildSubtaskChangesByParent(subtaskRows);
 
   const currentStateByPerson = new Map();
   for (const row of currentStates ?? []) {
@@ -100,6 +102,7 @@ async function loadWeekDetail(week, peopleById, body) {
         currentStateByPerson,
         baselineByIssue,
         eventsByIssue,
+        subtaskChangesByParent,
       );
       return `
         <article class="person-card">

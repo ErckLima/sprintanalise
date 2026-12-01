@@ -101,6 +101,8 @@ Deno.serve(async (req) => {
     if (baselineDelErr) throw baselineDelErr;
     const { error: stateErr } = await db.from("issue_current_state").delete().eq("week_id", week.id);
     if (stateErr) throw stateErr;
+    const { error: subtasksErr } = await db.from("week_subtasks").delete().eq("week_id", week.id);
+    if (subtasksErr) throw subtasksErr;
     const { error: weekDelErr } = await db.from("weeks").delete().eq("id", week.id);
     if (weekDelErr) throw weekDelErr;
 

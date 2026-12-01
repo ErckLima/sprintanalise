@@ -1,6 +1,6 @@
 import { supabase } from "./supabaseClient.js";
 import { escapeHtml } from "./format.js";
-import { groupIssuesForPerson, renderIssueSectionsHtml } from "./issueSections.js";
+import { buildSubtaskChangesByParent, groupIssuesForPerson, renderIssueSectionsHtml } from "./issueSections.js";
 import { computeWeekLabel, generateWeekLabelOptions } from "./weekLabel.js";
 
 const HIDDEN_KEY = "sprintanalise_hidden_people";
@@ -41,6 +41,7 @@ async function loadData() {
   const currentStateByPerson = new Map();
   const baselineByIssue = new Map();
   const eventsByIssue = new Map();
+  let subtaskChangesByParent = new Map();
 
   if (week) {
     const { data: currentStates } = await supabase.from("issue_current_state").select("*").eq("week_id", week.id);
@@ -66,9 +67,12 @@ async function loadData() {
       if (!eventsByIssue.has(ev.issue_id)) eventsByIssue.set(ev.issue_id, new Map());
       eventsByIssue.get(ev.issue_id).set(ev.event_type, ev);
     }
+
+    const { data: subtaskRows } = await supabase.from("week_subtasks").select("*").eq("week_id", week.id);
+    subtaskChangesByParent = buildSubtaskChangesByParent(subtaskRows);
   }
 
-  state = { people: people ?? [], week, latestWeek, currentStateByPerson, baselineByIssue, eventsByIssue };
+  state = { people: people ?? [], week, latestWeek, currentStateByPerson, baselineByIssue, eventsByIssue, subtaskChangesByParent };
 }
 
 function render() {
@@ -112,6 +116,7 @@ function renderPersonCard(person, position, total) {
     state.currentStateByPerson,
     state.baselineByIssue,
     state.eventsByIssue,
+    state.subtaskChangesByParent,
   );
 
   const card = document.createElement("article");

@@ -3,6 +3,7 @@ import { fetchIssuesForPeople, loadRedmineConfig, sprintCfValue } from "../_shar
 import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
 import { learnCustomFieldDefs, refreshIssueStatuses } from "../_shared/caches.ts";
 import { touchIssueHistory } from "../_shared/history.ts";
+import { syncSubtasks } from "../_shared/subtasks.ts";
 import { discoverAndUpsertPeople } from "../_shared/roster.ts";
 import { timingSafeEqual } from "../_shared/timingSafeEqual.ts";
 import { computeWeekLabel, parseWeekLabel } from "../_shared/weekLabel.ts";
@@ -138,6 +139,14 @@ Deno.serve(async (req) => {
     if (events.length > 0) {
       const { error } = await db.from("issue_events").insert(events);
       if (error) throw error;
+    }
+
+    // Left unset on failure so the first sync of the week seeds the baseline.
+    try {
+      await syncSubtasks(db, cfg, newWeek.id, allIssueIds, "current");
+      await db.from("weeks").update({ subtasks_baseline_at: new Date().toISOString() }).eq("id", newWeek.id);
+    } catch (subErr) {
+      console.error("syncSubtasks falhou:", subErr);
     }
 
     await db.from("sync_runs").insert({

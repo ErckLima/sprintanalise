@@ -25,7 +25,19 @@ function byPriority(a, b) {
 // an issue can legitimately rack up more than one distinct event type in the
 // same week (e.g. added mid-week, then its status changed), and each one
 // needs its own badge rather than the newest event hiding the others.
-export function groupIssuesForPerson(personId, currentStateByPerson, baselineByIssue, eventsByIssue) {
+// Map<parentIssueId, subtaskRow[]> with only the subtasks whose status moved
+// this week (or that were created during it -- baseline_status_id null).
+export function buildSubtaskChangesByParent(subtaskRows) {
+  const byParent = new Map();
+  for (const s of subtaskRows ?? []) {
+    if (s.baseline_status_id != null && s.baseline_status_id === s.status_id) continue;
+    if (!byParent.has(s.parent_issue_id)) byParent.set(s.parent_issue_id, []);
+    byParent.get(s.parent_issue_id).push(s);
+  }
+  return byParent;
+}
+
+export function groupIssuesForPerson(personId, currentStateByPerson, baselineByIssue, eventsByIssue, subtaskChangesByParent) {
   const rows = currentStateByPerson.get(personId) ?? [];
   const changed = [];
   const unchanged = [];
@@ -36,8 +48,14 @@ export function groupIssuesForPerson(personId, currentStateByPerson, baselineByI
     const isNew = !baseline;
     const hasEvents = eventsByType && eventsByType.size > 0;
     const item = { row, baseline, eventsByType, isNew };
-    if (hasEvents || isNew) changed.push(item);
-    else unchanged.push(item);
+    if (hasEvents || isNew) {
+      changed.push(item);
+    } else {
+      // Only flagged in "Sem alteração": the demand itself didn't move, but
+      // something inside it did.
+      item.subtaskChanges = subtaskChangesByParent?.get(row.issue_id) ?? [];
+      unchanged.push(item);
+    }
   }
 
   changed.sort(byPriority);
@@ -67,7 +85,13 @@ function emptyIssueRow() {
 // events happened to fire in (e.g. always "Adicionada" before "Mudou status").
 const EVENT_TYPE_ORDER = ["added", "status_changed", "reverted_to_original", "completed", "removed_from_sprint"];
 
-export function renderIssueItem({ row, baseline, eventsByType, isNew }) {
+function subtaskChangeLine(s) {
+  const name = s.tracker_name || s.subject || `#${s.subtask_id}`;
+  const from = s.baseline_status_name ?? "criada na semana";
+  return `${name} (#${s.subtask_id}): ${from} → ${s.status_name ?? "?"}`;
+}
+
+export function renderIssueItem({ row, baseline, eventsByType, isNew, subtaskChanges }) {
   const url = `${REDMINE_BASE_URL}/issues/${row.issue_id}`;
   const types = new Set(eventsByType ? eventsByType.keys() : []);
   if (isNew) types.add("added"); // safety net if an "added" event is somehow missing
@@ -95,12 +119,18 @@ export function renderIssueItem({ row, baseline, eventsByType, isNew }) {
     ? `<span class="badge ${priorityBadgeClass(row.priority_name)}" title="Prioridade">${escapeHtml(row.priority_name)}</span>`
     : "";
 
+  const statusHtml = subtaskChanges?.length
+    ? `<span class="status-name status-name--subtask-activity" title="${escapeHtml(
+      `Subtarefas movimentadas nesta semana:\n${subtaskChanges.map(subtaskChangeLine).join("\n")}`,
+    ).replace(/"/g, "&quot;")}">${escapeHtml(row.status_name ?? "")}</span>`
+    : `<span class="status-name">${escapeHtml(row.status_name ?? "")}</span>`;
+
   return `
     <li class="issue-item">
       ${priorityTag}
       ${sprintTag}
       <a href="${url}" target="_blank" rel="noopener">#${row.issue_id} ${escapeHtml(row.subject ?? "")}</a>
-      <span class="status-name">${escapeHtml(row.status_name ?? "")}</span>
+      ${statusHtml}
       ${transitions.join("")}
       ${badges.join("")}
       ${carryoverTag}

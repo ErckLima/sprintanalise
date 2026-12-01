@@ -341,6 +341,14 @@ a:hover {
   padding: 0.05rem 0.4rem;
 }
 
+/* Demand unchanged, but some subtask moved status this week. */
+.status-name--subtask-activity {
+  background: #c9702e;
+  border-color: #c9702e;
+  color: #fff;
+  cursor: help;
+}
+
 .transition {
   color: var(--text-muted);
   font-size: 0.78rem;

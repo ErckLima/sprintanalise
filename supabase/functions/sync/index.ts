@@ -3,6 +3,7 @@ import { fetchIssuesByIds, fetchIssuesForPeople, loadRedmineConfig, sprintCfValu
 import { supabaseAdmin } from "../_shared/supabaseAdmin.ts";
 import { learnCustomFieldDefs, refreshIssueStatuses } from "../_shared/caches.ts";
 import { touchIssueHistory } from "../_shared/history.ts";
+import { syncSubtasks } from "../_shared/subtasks.ts";
 import { computeWeekLabel, parseWeekLabel } from "../_shared/weekLabel.ts";
 
 Deno.serve(async (req) => {
@@ -190,6 +191,23 @@ Deno.serve(async (req) => {
     }
 
     await touchIssueHistory(db, week.id, Array.from(seenIssueIds), false);
+
+    // Subtask tracking is a secondary signal -- a failure here must not lose
+    // the main sync, so it's logged and retried on the next sync.
+    try {
+      const seedBaseline = !week.subtasks_baseline_at;
+      const complete = await syncSubtasks(db, cfg, week.id, Array.from(seenIssueIds), seedBaseline ? "history" : "new", {
+        weekStartedAt: week.started_at,
+        statusMap,
+      });
+      // Stays unset until every subtask's week-start status is rebuilt, so the
+      // next sync resumes in "history" mode where this one stopped.
+      if (seedBaseline && complete) {
+        await db.from("weeks").update({ subtasks_baseline_at: new Date().toISOString() }).eq("id", week.id);
+      }
+    } catch (subErr) {
+      console.error("syncSubtasks falhou:", subErr);
+    }
 
     await db.from("sync_runs").insert({
       trigger_type: "manual_sync",
