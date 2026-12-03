@@ -2,6 +2,7 @@ import { supabase } from "./supabaseClient.js";
 import { escapeHtml } from "./format.js";
 import { buildSubtaskChangesByParent, groupIssuesForPerson, renderIssueSectionsHtml } from "./issueSections.js";
 import { computeWeekLabel, generateWeekLabelOptions } from "./weekLabel.js";
+import { currentUsername, decorateIssues, initNotes, logout, onNotesAuthChange, openLogin } from "./notes.js";
 
 const HIDDEN_KEY = "sprintanalise_hidden_people";
 
@@ -108,6 +109,7 @@ function render() {
     const position = orderedAll.findIndex((p) => p.id === person.id) + 1;
     container.appendChild(renderPersonCard(person, position, total));
   }
+  decorateIssues(container);
 }
 
 function renderPersonCard(person, position, total) {
@@ -235,6 +237,15 @@ function setupEvents() {
     });
   });
 
+  document.getElementById("login-btn").addEventListener("click", () => {
+    closeMenu();
+    if (currentUsername()) logout();
+    else openLogin();
+  });
+  onNotesAuthChange((username) => {
+    document.getElementById("login-btn").textContent = username ? `Sair (${username})` : "Login";
+  });
+
   document.getElementById("start-week-btn").addEventListener("click", () => {
     closeMenu();
     openStartWeekModal();
@@ -321,6 +332,7 @@ function setupEvents() {
 
 async function init() {
   setupEvents();
+  await initNotes().catch((err) => console.error("[notes] init failed", err));
   try {
     await refreshAndRender();
   } catch (err) {

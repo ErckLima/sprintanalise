@@ -37,3 +37,21 @@ Secrets da Edge Function (`supabase secrets set ...`):
 5. Preencher `web/js/config.js` com a anon key do projeto.
 6. Push para `main` — o workflow `.github/workflows/deploy-pages.yml` publica
    `web/` no GitHub Pages.
+
+## Observações pessoais (login)
+
+Login no menu → lápis em cada demanda para registrar observações; ao passar o
+mouse sobre a demanda aparece a última observação. Dados em
+`sprintanalise.issue_notes`, visíveis só para o autor (RLS por `auth.uid()`).
+
+Não há tela de cadastro. Para criar um usuário:
+
+1. Aplicar `supabase/migrations/0005_issue_notes.sql`.
+2. Dashboard → Authentication → Users → **Add user → Create new user**:
+   e-mail `<usuario>@sprintanalise.local` (ex.: `erick.lima@sprintanalise.local`),
+   senha, marcar **Auto Confirm User**.
+3. No app, entrar com o usuário (`Erick.lima`) — o domínio é completado
+   automaticamente.
+
+Formatação aceita: `**negrito**`, `[texto](https://...)`, URLs soltas,
+linhas com `- ` viram lista e `#123456` vira link para a demanda no Redmine.

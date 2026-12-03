@@ -1,5 +1,6 @@
 import { supabase } from "./supabaseClient.js";
 import { escapeHtml } from "./format.js";
+import { decorateIssues, initNotes } from "./notes.js";
 import { buildSubtaskChangesByParent, groupIssuesForPerson, renderIssueSectionsHtml } from "./issueSections.js";
 
 async function load() {
@@ -114,6 +115,9 @@ async function loadWeekDetail(week, peopleById, body) {
       `;
     })
     .join("");
+  decorateIssues(body);
 }
 
-load();
+initNotes()
+  .catch((err) => console.error("[notes] init failed", err))
+  .finally(load);

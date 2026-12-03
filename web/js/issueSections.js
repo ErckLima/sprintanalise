@@ -126,7 +126,7 @@ export function renderIssueItem({ row, baseline, eventsByType, isNew, subtaskCha
     : `<span class="status-name">${escapeHtml(row.status_name ?? "")}</span>`;
 
   return `
-    <li class="issue-item">
+    <li class="issue-item" data-issue-id="${row.issue_id}" data-subject="${escapeHtml(row.subject ?? "").replace(/"/g, "&quot;")}">
       ${priorityTag}
       ${sprintTag}
       <a href="${url}" target="_blank" rel="noopener">#${row.issue_id} ${escapeHtml(row.subject ?? "")}</a>
