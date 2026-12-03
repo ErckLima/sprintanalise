@@ -192,9 +192,16 @@ function setupHover() {
     if (!session || document.querySelector(".modal-overlay.open")) return;
     const li = e.target.closest?.(".issue-item[data-issue-id]");
     if (!li) return;
-    clearTimeout(hideTimer);
-    if (tooltipIssue === Number(li.dataset.issueId)) return;
+    const issueId = Number(li.dataset.issueId);
+    if (tooltipIssue === issueId) {
+      clearTimeout(hideTimer);
+      return;
+    }
     clearTimeout(showTimer);
+    // Moved onto a different demand: only cancel the pending hide of the
+    // previous tooltip when this one will replace it.
+    if (!notesByIssue.get(issueId)?.length) return;
+    clearTimeout(hideTimer);
     showTimer = setTimeout(() => showTooltip(li), 250);
   });
   document.addEventListener("mouseout", (e) => {
