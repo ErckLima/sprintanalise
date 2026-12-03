@@ -235,6 +235,19 @@ function setupHover() {
 
 // ---------- notes modal ----------
 
+// Close on a click that both starts and ends on the backdrop -- a text
+// selection dragged from inside the box and released outside must not close it.
+export function closeOnBackdrop(overlay, close) {
+  let downOnBackdrop = false;
+  overlay.addEventListener("mousedown", (e) => {
+    downOnBackdrop = e.target === overlay;
+  });
+  overlay.addEventListener("click", (e) => {
+    if (downOnBackdrop && e.target === overlay) close();
+    downOnBackdrop = false;
+  });
+}
+
 let notesModal = null;
 let currentIssue = null;
 
@@ -267,9 +280,7 @@ function buildNotesModal() {
   });
   notesModal.querySelector(".notes-add").addEventListener("click", addNote);
   notesModal.querySelector(".notes-close").addEventListener("click", closeNotesModal);
-  notesModal.addEventListener("click", (e) => {
-    if (e.target === notesModal) closeNotesModal();
-  });
+  closeOnBackdrop(notesModal, closeNotesModal);
   notesModal.querySelector(".notes-list").addEventListener("click", onListClick);
 }
 
@@ -497,9 +508,7 @@ function buildLoginModal() {
   const form = loginModal.querySelector("form");
   const errEl = loginModal.querySelector(".login-error");
   loginModal.querySelector(".login-cancel").addEventListener("click", () => loginModal.classList.remove("open"));
-  loginModal.addEventListener("click", (e) => {
-    if (e.target === loginModal) loginModal.classList.remove("open");
-  });
+  closeOnBackdrop(loginModal, () => loginModal.classList.remove("open"));
   form.addEventListener("submit", async (e) => {
     e.preventDefault();
     errEl.textContent = "";

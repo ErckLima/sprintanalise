@@ -2,7 +2,7 @@ import { supabase } from "./supabaseClient.js";
 import { escapeHtml } from "./format.js";
 import { buildSubtaskChangesByParent, groupIssuesForPerson, renderIssueSectionsHtml } from "./issueSections.js";
 import { computeWeekLabel, generateWeekLabelOptions } from "./weekLabel.js";
-import { currentUsername, decorateIssues, initNotes, logout, onNotesAuthChange, openLogin } from "./notes.js";
+import { closeOnBackdrop, currentUsername, decorateIssues, initNotes, logout, onNotesAuthChange, openLogin } from "./notes.js";
 
 const HIDDEN_KEY = "sprintanalise_hidden_people";
 
@@ -255,9 +255,7 @@ function setupEvents() {
     closeStartWeekModal();
   });
 
-  document.getElementById("start-week-modal").addEventListener("click", (e) => {
-    if (e.target.id === "start-week-modal") closeStartWeekModal();
-  });
+  closeOnBackdrop(document.getElementById("start-week-modal"), closeStartWeekModal);
 
   document.getElementById("start-week-confirm").addEventListener("click", (e) => {
     const weekLabel = document.getElementById("start-week-select").value;
