@@ -682,8 +682,50 @@ a:hover {
   letter-spacing: 0.03em;
   margin-bottom: 0.35rem;
 }
+.note-tooltip-title {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  font-size: 0.72rem;
+  font-weight: 600;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 0.45rem;
+}
 .note-tooltip-more {
   text-transform: none;
+  font-weight: 400;
+}
+.note-tooltip-item + .note-tooltip-item {
+  margin-top: 0.55rem;
+  padding-top: 0.55rem;
+  border-top: 1px solid var(--border);
+}
+.note-tooltip-item .note-tooltip-head {
+  justify-content: flex-start;
+  align-items: center;
+  text-transform: none;
+  letter-spacing: 0;
+  margin-bottom: 0.25rem;
+}
+.note-day {
+  display: inline-block;
+  margin-left: 0.4rem;
+  padding: 0.05rem 0.45rem;
+  border-radius: 999px;
+  font-size: 0.68rem;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: #fff;
+  vertical-align: middle;
+}
+.note-day--today {
+  background: var(--ok);
+}
+.note-day--yesterday {
+  background: var(--badge-changed);
 }
 
 .notes-modal {

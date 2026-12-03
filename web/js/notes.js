@@ -134,7 +134,20 @@ function redecorateAll() {
   for (const root of roots) if (root.isConnected || root === document) decorateIssues(root);
 }
 
-// ---------- tooltip (latest note on hover) ----------
+// ---------- tooltip (latest notes on hover) ----------
+
+const TOOLTIP_NOTES = 3;
+
+// "Hoje"/"Ontem" tag next to a note's date, by the viewer's local calendar day.
+function dayTag(iso) {
+  const d = new Date(iso);
+  const today = new Date();
+  const yesterday = new Date(today.getFullYear(), today.getMonth(), today.getDate() - 1);
+  const same = (a, b) => a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth() && a.getDate() === b.getDate();
+  if (same(d, today)) return ` <span class="note-day note-day--today">hoje</span>`;
+  if (same(d, yesterday)) return ` <span class="note-day note-day--yesterday">ontem</span>`;
+  return "";
+}
 
 let tooltipEl = null;
 let tooltipIssue = null;
@@ -153,22 +166,30 @@ function ensureTooltip() {
 
 function showTooltip(li) {
   const issueId = Number(li.dataset.issueId);
-  const latest = notesByIssue.get(issueId)?.[0];
-  if (!latest) return;
+  const all = notesByIssue.get(issueId) ?? [];
+  if (!all.length) return;
+  const shown = all.slice(0, TOOLTIP_NOTES);
   const el = ensureTooltip();
-  const total = notesByIssue.get(issueId).length;
   el.innerHTML = `
-    <div class="note-tooltip-head">
-      <span>Última observação · ${formatDateTime(latest.created_at)}</span>
-      ${total > 1 ? `<span class="note-tooltip-more">+${total - 1} anterior(es)</span>` : ""}
+    <div class="note-tooltip-title">
+      <span>${shown.length > 1 ? `Últimas ${shown.length} observações` : "Última observação"}</span>
+      ${all.length > shown.length ? `<span class="note-tooltip-more">+${all.length - shown.length} anterior(es)</span>` : ""}
     </div>
-    <div class="note-body">${renderNoteBody(latest.body)}</div>
+    ${shown
+      .map(
+        (n) => `
+      <section class="note-tooltip-item">
+        <div class="note-tooltip-head">${formatDateTime(n.created_at)}${dayTag(n.created_at)}</div>
+        <div class="note-body">${renderNoteBody(n.body)}</div>
+      </section>`,
+      )
+      .join("")}
   `;
   el.classList.add("open");
   tooltipIssue = issueId;
 
   const r = li.getBoundingClientRect();
-  const w = Math.min(420, window.innerWidth - 16);
+  const w = Math.min(480, window.innerWidth - 16);
   el.style.width = `${w}px`;
   el.style.left = `${Math.max(8, Math.min(r.left, window.innerWidth - w - 8))}px`;
   const h = el.offsetHeight;
@@ -348,7 +369,7 @@ function noteCardHtml(n) {
   return `
     <article class="note-card" data-note-id="${n.id}">
       <div class="note-card-head">
-        <span class="note-date">${formatDateTime(n.created_at)}${edited}</span>
+        <span class="note-date">${formatDateTime(n.created_at)}${dayTag(n.created_at)}${edited}</span>
         <button type="button" class="note-edit" title="Editar">${PENCIL_SVG}</button>
       </div>
       <div class="note-body">${renderNoteBody(n.body)}</div>
