@@ -129,7 +129,7 @@ export function renderIssueItem({ row, baseline, eventsByType, isNew, subtaskCha
     <li class="issue-item" data-issue-id="${row.issue_id}" data-subject="${escapeHtml(row.subject ?? "").replace(/"/g, "&quot;")}">
       ${priorityTag}
       ${sprintTag}
-      <a href="${url}" target="_blank" rel="noopener">#${row.issue_id} ${escapeHtml(row.subject ?? "")}</a>
+      <a href="${url}" target="_blank" rel="noopener" title="#${row.issue_id} ${escapeHtml(row.subject ?? "").replace(/"/g, "&quot;")}">#${row.issue_id} ${escapeHtml(row.subject ?? "")}</a>
       ${statusHtml}
       ${transitions.join("")}
       ${badges.join("")}

@@ -322,8 +322,20 @@ a:hover {
   font-size: 0.85rem;
   min-width: 0;
 }
-.issue-item a {
-  overflow-wrap: anywhere;
+/* One line per demand: tags/badges keep their size and the subject link
+   shrinks with an ellipsis (full text in its title). */
+.issue-item {
+  flex-wrap: nowrap;
+}
+.issue-item > * {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.issue-item > a {
+  flex: 0 1 auto;
+  min-width: 4rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .issue-empty {
