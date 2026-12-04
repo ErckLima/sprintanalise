@@ -91,21 +91,41 @@ function subtaskChangeLine(s) {
   return `${name} (#${s.subtask_id}): ${from} → ${s.status_name ?? "?"}`;
 }
 
+// One status trail instead of one "from → to" per event type, which repeated
+// statuses (e.g. "A → B" plus "B → A"). Returns the statuses *before* the
+// current one, oldest first; the current status is rendered as its own pill
+// right after. Only the latest event per type is kept upstream, so a gap
+// between the baseline status and the first known transition becomes "…".
+function buildStatusPath(eventsByType, baseline, currentStatus) {
+  const moves = Array.from(eventsByType?.values() ?? [])
+    .filter((ev) => ev.from_status && ev.to_status)
+    .sort((a, b) => String(a.detected_at).localeCompare(String(b.detected_at)));
+  if (moves.length === 0) return [];
+
+  const path = baseline?.status_name ? [baseline.status_name] : [];
+  for (const ev of moves) {
+    if (path[path.length - 1] !== ev.from_status) {
+      if (path.length) path.push("…");
+      path.push(ev.from_status);
+    }
+    path.push(ev.to_status);
+  }
+  if (path[path.length - 1] === currentStatus) path.pop();
+  else path.push("…");
+  return path;
+}
+
 export function renderIssueItem({ row, baseline, eventsByType, isNew, subtaskChanges }) {
   const url = `${REDMINE_BASE_URL}/issues/${row.issue_id}`;
   const types = new Set(eventsByType ? eventsByType.keys() : []);
   if (isNew) types.add("added"); // safety net if an "added" event is somehow missing
 
   const badges = [];
-  const transitions = [];
   for (const type of EVENT_TYPE_ORDER) {
     if (!types.has(type)) continue;
     badges.push(`<span class="badge ${eventBadgeClass(type)}">${escapeHtml(eventLabel(type))}</span>`);
-    const ev = eventsByType?.get(type);
-    if (ev?.from_status && ev?.to_status) {
-      transitions.push(`<span class="transition">${escapeHtml(ev.from_status)} → ${escapeHtml(ev.to_status)}</span>`);
-    }
   }
+  const statusPath = buildStatusPath(eventsByType, baseline, row.status_name);
 
   const carryoverTag = baseline?.is_carryover
     ? '<span class="tag-carryover" title="Também estava na sprint imediatamente anterior">transbordo</span>'
@@ -130,8 +150,8 @@ export function renderIssueItem({ row, baseline, eventsByType, isNew, subtaskCha
       ${priorityTag}
       ${sprintTag}
       <a href="${url}" target="_blank" rel="noopener" title="#${row.issue_id} ${escapeHtml(row.subject ?? "").replace(/"/g, "&quot;")}">#${row.issue_id} ${escapeHtml(row.subject ?? "")}</a>
+      ${statusPath.length ? `<span class="transition">${statusPath.map(escapeHtml).join(" → ")} →</span>` : ""}
       ${statusHtml}
-      ${transitions.join("")}
       ${badges.join("")}
       ${carryoverTag}
     </li>
