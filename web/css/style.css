@@ -337,6 +337,14 @@ a:hover {
   overflow: hidden;
   text-overflow: ellipsis;
 }
+/* The status trail gives up its space before the subject does (huge shrink
+   factor); the full trail is in its title. */
+.issue-item > .transition {
+  flex: 0 1000 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 
 .issue-empty {
   color: var(--text-muted);

@@ -7,15 +7,22 @@ const PRIORITY_RANK = { Imediata: 0, Urgente: 1, Alta: 2, Normal: 3, Baixa: 4 };
 function priorityRank(name) {
   return PRIORITY_RANK[name] ?? 99;
 }
-function isRemoved(item) {
-  return item.eventsByType?.has("removed_from_sprint") ?? false;
-}
 function byPriority(a, b) {
-  // Removed-from-sprint demands always float to the top regardless of
-  // priority -- they need eyes on them before anything else.
-  const removedDiff = Number(isRemoved(b)) - Number(isRemoved(a));
-  if (removedDiff !== 0) return removedDiff;
   return priorityRank(a.row.priority_name) - priorityRank(b.row.priority_name);
+}
+// When SprintAnalise last detected a change on the demand (not Redmine's own
+// updated_on). Demands without any event sink to the bottom.
+function lastEventAt(item) {
+  let latest = 0;
+  for (const ev of item.eventsByType?.values() ?? []) {
+    latest = Math.max(latest, Date.parse(ev.detected_at) || 0);
+  }
+  return latest;
+}
+// Most recent first; changes caught by the same sync share a timestamp, so
+// priority breaks the tie.
+function byLastUpdate(a, b) {
+  return lastEventAt(b) - lastEventAt(a) || byPriority(a, b);
 }
 
 // Shared between the dashboard (current week only) and the weeks overview
@@ -58,7 +65,7 @@ export function groupIssuesForPerson(personId, currentStateByPerson, baselineByI
     }
   }
 
-  changed.sort(byPriority);
+  changed.sort(byLastUpdate);
   unchanged.sort(byPriority);
 
   return { changed, unchanged };
@@ -126,6 +133,8 @@ export function renderIssueItem({ row, baseline, eventsByType, isNew, subtaskCha
     badges.push(`<span class="badge ${eventBadgeClass(type)}">${escapeHtml(eventLabel(type))}</span>`);
   }
   const statusPath = buildStatusPath(eventsByType, baseline, row.status_name);
+  const trail = statusPath.map(escapeHtml).join(" → ");
+  const trailTitle = `${trail} → ${escapeHtml(row.status_name ?? "")}`.replace(/"/g, "&quot;");
 
   const carryoverTag = baseline?.is_carryover
     ? '<span class="tag-carryover" title="Também estava na sprint imediatamente anterior">transbordo</span>'
@@ -150,7 +159,7 @@ export function renderIssueItem({ row, baseline, eventsByType, isNew, subtaskCha
       ${priorityTag}
       ${sprintTag}
       <a href="${url}" target="_blank" rel="noopener" title="#${row.issue_id} ${escapeHtml(row.subject ?? "").replace(/"/g, "&quot;")}">#${row.issue_id} ${escapeHtml(row.subject ?? "")}</a>
-      ${statusPath.length ? `<span class="transition">${statusPath.map(escapeHtml).join(" → ")} →</span>` : ""}
+      ${statusPath.length ? `<span class="transition" title="${trailTitle}">${trail} →</span>` : ""}
       ${statusHtml}
       ${badges.join("")}
       ${carryoverTag}
