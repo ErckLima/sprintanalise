@@ -115,10 +115,13 @@ export function decorateIssues(root = document) {
     li.querySelector(".note-btn")?.remove();
     if (!session) continue;
     const issueId = Number(li.dataset.issueId);
-    const count = notesByIssue.get(issueId)?.length ?? 0;
+    const notes = notesByIssue.get(issueId) ?? [];
+    const count = notes.length;
+    // Blue only when a note on this demand was written or edited today.
+    const touchedToday = notes.some((n) => isToday(n.created_at) || isToday(n.updated_at));
     const btn = document.createElement("button");
     btn.type = "button";
-    btn.className = count ? "note-btn has-note" : "note-btn";
+    btn.className = `note-btn${count ? " has-note" : ""}${touchedToday ? " is-today" : ""}`;
     btn.title = count ? `Observações (${count})` : "Adicionar observação";
     btn.innerHTML = count ? `${PENCIL_SVG}<span class="note-count">${count}</span>` : PENCIL_SVG;
     btn.addEventListener("click", (e) => {
@@ -139,6 +142,13 @@ function redecorateAll() {
 const TOOLTIP_NOTES = 3;
 
 // "Hoje"/"Ontem" tag next to a note's date, by the viewer's local calendar day.
+function isToday(iso) {
+  if (!iso) return false;
+  const d = new Date(iso);
+  const t = new Date();
+  return d.getFullYear() === t.getFullYear() && d.getMonth() === t.getMonth() && d.getDate() === t.getDate();
+}
+
 function dayTag(iso) {
   const d = new Date(iso);
   const today = new Date();
@@ -460,6 +470,7 @@ async function saveEdit(card, note) {
   if (error) return alertError("salvar", error);
   Object.assign(note, data);
   renderNotesList();
+  redecorateAll();
 }
 
 async function deleteNote(note) {

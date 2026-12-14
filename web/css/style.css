@@ -628,10 +628,12 @@ a:hover {
 }
 .note-btn.has-note {
   opacity: 1;
+}
+.note-btn.is-today {
   background: var(--accent);
   border-color: var(--accent);
 }
-.note-btn.has-note:hover {
+.note-btn.is-today:hover {
   background: var(--accent-hover);
 }
 .note-count {
